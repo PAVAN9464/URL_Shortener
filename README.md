@@ -1,18 +1,22 @@
 # URL Shortener
 
-A small URL-shortening application built with Node.js, Express, EJS, and
-PostgreSQL. It provides a browser form, a JSON API for creating short URLs,
-redirects, and per-URL click analytics.
+A URL-shortening application built with Node.js, Express, EJS, and PostgreSQL.
+Users can create short links through a browser form or JSON API, follow short
+links to their original destinations, and view per-link click analytics.
 
 ## Features
 
 - Stores URLs and click counts in PostgreSQL.
 - Creates the database table automatically when the server starts.
-- Generates random URL-safe short codes.
+- Generates eight-character, URL-safe codes from cryptographically random bytes
+  using Base64URL encoding. The code is a random identifier; it does not encode
+  the original URL.
 - Accepts only valid `http://` and `https://` URLs.
+- Shows the generated short URL as a clickable link in the browser form.
+- Provides a JSON API to create short URLs and retrieve their analytics.
 - Redirects short URLs to their original destinations.
 - Increments a URL's click count when its short URL is accessed.
-- Provides a JSON endpoint for URL analytics.
+- Provides a plain-text health-check endpoint.
 - Uses parameterized SQL queries.
 
 ## Project structure
@@ -137,7 +141,9 @@ PostgreSQL, not just by application code.
 | `GET` | `/:shortCode` | Increments the click count and redirects to the original URL |
 
 The form submits `application/x-www-form-urlencoded` data with a `longUrl`
-field. The shortened URL appears on the same page after successful submission.
+field. After successful submission, the server renders the same page with the
+short URL shown as a clickable link. Invalid form input currently receives a
+JSON error response.
 
 ### JSON API
 
@@ -173,6 +179,15 @@ The example values are illustrative; the actual code, ID, and timestamp are
 generated at runtime. PostgreSQL's `BIGINT` ID is commonly returned by `pg` as a
 string.
 
+The short code is generated independently of the original URL using six
+cryptographically random bytes encoded as Base64URL. If a generated code
+already exists, the service tries again, up to five attempts. Submitting the
+same original URL more than once creates a separate short link each time.
+
+Invalid or missing URLs receive **400 Bad Request** with a JSON `error` field.
+Unexpected server or database errors are logged and receive a generic **500
+Internal Server Error** response.
+
 #### Get URL analytics
 
 ```http
@@ -187,6 +202,8 @@ GET http://localhost:8080/api/urls/AbCdEf12
 
 Successful response: **200 OK**, using the same JSON fields as the create
 response. Reading analytics does not increment the click count.
+
+An unknown short code receives **404 Not Found** with a JSON `error` field.
 
 #### Follow a short URL
 
@@ -276,7 +293,9 @@ the generated short URL to test its redirect.
 - `mapUrlRow(row)` converts PostgreSQL `snake_case` columns to API
   `camelCase` fields.
 - `createUrl(longUrl, baseUrl)` validates the input, generates an eight-character
-  URL-safe code using `crypto.randomBytes`, and inserts it into PostgreSQL. It
+  URL-safe code from six cryptographically random bytes using
+  `crypto.randomBytes` and Base64URL encoding, then inserts it into PostgreSQL.
+  The code is a random identifier, not an encoding of the destination URL. It
   retries up to five times if the database reports a short-code collision.
 - `redirectUrl(shortCode)` increments the matching record's click count and
   returns its original URL, or `null` if it was not found.
@@ -313,6 +332,8 @@ from being interpreted as SQL syntax.
 
 - The application has no user accounts, URL expiration, deletion, or rate
   limiting.
+- Repeated submissions of the same original URL create independent short links;
+  URL deduplication is not implemented.
 - Analytics currently consist only of the total click count and creation time.
 - The server port is currently fixed at `8080`; `PORT` is not yet read from
   `.env`.
