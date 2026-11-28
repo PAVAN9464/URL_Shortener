@@ -21,18 +21,6 @@ async function createShortUrl(req, res) {
     }
 }
 
-async function createFromForm(req, res) {
-    try {
-        const url = await urlService.createUrl(
-            req.body.longUrl,
-            `${req.protocol}://${req.get("host")}`
-        );
-        return res.render("index", { shortUrl: url.shortUrl });
-    } catch (error) {
-        return handleError(res, error);
-    }
-}
-
 async function redirectShortUrl(req, res) {
     try {
         const originalUrl = await urlService.redirectUrl(req.params.shortCode);
@@ -61,7 +49,6 @@ async function getAnalytics(req, res) {
 
 module.exports = {
     createShortUrl,
-    createFromForm,
     redirectShortUrl,
     getAnalytics
 };

@@ -1,28 +1,30 @@
-const express=require("express");
-const app=express();
-const path=require("path");
+const express = require("express");
 const pool = require("./config/db");
 const initializeDatabase = require("./config/init-db");
 const urlRoutes = require("./routes/urlRoutes");
 const urlController = require("./controllers/urlController");
 
-app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "..", "views"));
+const app = express();
 
-app.use(express.static(path.join(__dirname,"views")));
+// Enable CORS
+app.use((req, res, next) => {
+    res.header("Access-Control-Allow-Origin", "*");
+    res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(200);
+    }
+    next();
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
 app.use("/api/urls", urlRoutes);
 
-app.get("/",(req,res)=>{
-    res.render("index");
-})
-
-app.post("/", urlController.createFromForm);
-
-app.get("/health",(req,res)=>{
+app.get("/health", (req, res) => {
     res.send("Very good health");
-})
+});
 
 app.get("/:shortCode", urlController.redirectShortUrl);
 async function startServer() {
