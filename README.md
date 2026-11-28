@@ -1,7 +1,7 @@
 # URL Shortener
 
 A URL-shortening application built with Node.js, Express, PostgreSQL, and a React frontend (powered by Vite). Users can create short links through a clean React web interface or via the JSON API, follow short links to their original destinations, and view per-link click analytics.
-<img src="https://jsdelivr.net" width="40" height="40" alt="Node.js" />
+![NodeJS](https://shields.io)
 ## Features
 
 - **PostgreSQL Persistence:** Stores URLs and click counts in PostgreSQL.
