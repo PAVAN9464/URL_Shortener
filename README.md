@@ -107,6 +107,9 @@ You can run both backend and frontend using the root `package.json` scripts:
   npm run build
   ```
 
+  <img width="509" height="296" alt="image" src="https://github.com/user-attachments/assets/9c713e57-55ef-4b7a-920c-75816e796e4e" />
+
+
 ## Database Schema
 
 `backend/config/init-db.js` runs the following SQL at startup:
