@@ -37,8 +37,24 @@ function mapUrlRow(row) {
     };
 }
 
+async function findUrlByOriginalUrl(originalUrl) {
+    const result = await pool.query(
+        `SELECT id, original_url, short_code, short_url, clicks, created_at
+         FROM urls
+         WHERE original_url = $1`,
+        [originalUrl]
+    );
+
+    return result.rows[0] ?? null;
+}
+
 async function createUrl(longUrl, baseUrl) {
     const originalUrl = parseOriginalUrl(longUrl);
+    const existingUrl = await findUrlByOriginalUrl(originalUrl);
+
+    if (existingUrl) {
+        return { url: mapUrlRow(existingUrl), created: false };
+    }
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
         const shortCode = randomBytes(6).toString("base64url");
@@ -46,13 +62,18 @@ async function createUrl(longUrl, baseUrl) {
         const result = await pool.query(
             `INSERT INTO urls (original_url, short_code, short_url)
              VALUES ($1, $2, $3)
-             ON CONFLICT (short_code) DO NOTHING
+             ON CONFLICT DO NOTHING
              RETURNING id, original_url, short_code, short_url, clicks, created_at`,
             [originalUrl, shortCode, shortUrl]
         );
 
         if (result.rows[0]) {
-            return mapUrlRow(result.rows[0]);
+            return { url: mapUrlRow(result.rows[0]), created: true };
+        }
+
+        const conflictingUrl = await findUrlByOriginalUrl(originalUrl);
+        if (conflictingUrl) {
+            return { url: mapUrlRow(conflictingUrl), created: false };
         }
     }
 

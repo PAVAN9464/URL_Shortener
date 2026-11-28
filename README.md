@@ -12,6 +12,7 @@ A URL-shortening application built with Node.js, Express, PostgreSQL, and a Reac
 ## Features
 
 - **PostgreSQL Persistence:** Stores URLs and click counts in PostgreSQL.
+- **URL Deduplication:** Reuses the existing short URL when the same validated destination is submitted again.
 - **Automatic Initialization:** Creates the database table automatically when the backend server starts.
 - **Secure Code Generation:** Generates eight-character, URL-safe codes from cryptographically random bytes using Base64URL encoding. The code is a random identifier and does not encode the original URL.
 - **URL Validation:** Accepts only valid `http://` and `https://` URLs.
@@ -125,12 +126,15 @@ You can run both backend and frontend using the root `package.json` scripts:
 CREATE TABLE IF NOT EXISTS urls (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     original_url TEXT NOT NULL,
+    CONSTRAINT urls_original_url_key UNIQUE (original_url),
     short_code VARCHAR(12) NOT NULL UNIQUE,
     short_url TEXT NOT NULL,
     clicks INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 ```
+
+For an existing database, startup checks for duplicate `original_url` values before adding the unique constraint. If duplicates are found, startup stops with an error instead of deleting records or breaking existing short links; resolve the duplicate groups before restarting.
 
 Column meanings:
 
@@ -151,7 +155,7 @@ Column meanings:
 |---|---|---|
 | `GET` | `/health` | Returns the text `Very good health` |
 | `GET` | `/:shortCode` | Increments click count and redirects to the original destination URL |
-| `POST` | `/api/urls` | Creates a short URL from JSON `{ "longUrl": "..." }` |
+| `POST` | `/api/urls` | Creates a short URL or returns the existing short URL for the same destination |
 | `GET` | `/api/urls/:shortCode` | Returns analytics JSON for a given short code |
 
 ### JSON API Examples
@@ -171,7 +175,7 @@ Request body:
 }
 ```
 
-Successful response: **201 Created**
+Successful response: **201 Created** for a new URL, or **200 OK** when the URL already exists. Both responses use the same URL object:
 
 ```json
 {
@@ -227,5 +231,4 @@ For a known code, the server increments `clicks` and returns an HTTP redirect to
 ## Current Limitations
 
 - Authentication is planned (JWT-based), but user accounts are not yet attached to links.
-- Repeated submissions of the same original URL create independent short links; URL deduplication is not yet implemented.
 - The server port is currently fixed at `8080` in `server.js`.

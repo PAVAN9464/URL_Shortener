@@ -11,11 +11,11 @@ function handleError(res, error) {
 
 async function createShortUrl(req, res) {
     try {
-        const url = await urlService.createUrl(
+        const result = await urlService.createUrl(
             req.body.longUrl,
             `${req.protocol}://${req.get("host")}`
         );
-        return res.status(201).json(url);
+        return res.status(result.created ? 201 : 200).json(result.url);
     } catch (error) {
         return handleError(res, error);
     }
