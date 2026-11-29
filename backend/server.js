@@ -1,14 +1,22 @@
 const express = require("express");
+const cookieParser = require("cookie-parser");
 const pool = require("./config/db");
 const initializeDatabase = require("./config/init-db");
+const authRoutes = require("./routes/authRoutes");
 const urlRoutes = require("./routes/urlRoutes");
 const urlController = require("./controllers/urlController");
 
 const app = express();
 
-// Enable CORS
+// Enable CORS with Credentials for HttpOnly cookies
 app.use((req, res, next) => {
-    res.header("Access-Control-Allow-Origin", "*");
+    const origin = req.headers.origin;
+    if (origin) {
+        res.header("Access-Control-Allow-Origin", origin);
+    } else {
+        res.header("Access-Control-Allow-Origin", "*");
+    }
+    res.header("Access-Control-Allow-Credentials", "true");
     res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
     if (req.method === "OPTIONS") {
@@ -17,9 +25,11 @@ app.use((req, res, next) => {
     next();
 });
 
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+app.use("/api/auth", authRoutes);
 app.use("/api/urls", urlRoutes);
 
 app.get("/health", (req, res) => {
