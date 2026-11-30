@@ -45,8 +45,22 @@ async function logout(req, res) {
     });
 }
 
+async function getMe(req, res) {
+    try {
+        // req.user.id is securely populated by authenticateToken middleware
+        const user = await authService.findUserById(req.user.id);
+        if (!user) {
+            return res.status(404).json({ error: "User not found." });
+        }
+        return res.status(200).json({ user });
+    } catch (error) {
+        return handleError(res, error);
+    }
+}
+
 module.exports = {
     register,
     login,
-    logout
+    logout,
+    getMe
 };
