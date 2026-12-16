@@ -17,40 +17,6 @@ async function initializeDatabase() {
             )
         `);
 
-        // Check original_url unique constraint
-        const duplicates = await client.query(`
-            SELECT COUNT(*)::int AS duplicate_groups
-            FROM (
-                SELECT original_url
-                FROM urls
-                GROUP BY original_url
-                HAVING COUNT(*) > 1
-            ) AS duplicate_urls
-        `);
-
-        if (duplicates.rows[0].duplicate_groups > 0) {
-            throw new Error(
-                `Cannot add the original_url unique constraint: found ${duplicates.rows[0].duplicate_groups} duplicate URL group(s). Resolve them without removing active short links, then restart the server.`
-            );
-        }
-
-        const constraint = await client.query(`
-            SELECT EXISTS (
-                SELECT 1
-                FROM pg_constraint
-                WHERE conrelid = 'urls'::regclass
-                  AND contype = 'u'
-                  AND pg_get_constraintdef(oid) = 'UNIQUE (original_url)'
-            ) AS exists
-        `);
-
-        if (!constraint.rows[0].exists) {
-            await client.query(`
-                ALTER TABLE urls
-                ADD CONSTRAINT urls_original_url_key UNIQUE (original_url)
-            `);
-        }
-
         // 2. Create users table for authentication
         await client.query(`
             CREATE TABLE IF NOT EXISTS users (
@@ -63,11 +29,34 @@ async function initializeDatabase() {
             )
         `);
 
-        // 3. Add user_id column to urls (nullable to preserve all existing URLs)
+        // 3. Add user_id column to urls (nullable to preserve existing URLs)
         await client.query(`
             ALTER TABLE urls
             ADD COLUMN IF NOT EXISTS user_id BIGINT
         `);
+
+        // Duplicate original URLs are unique per user, not globally.
+        await client.query(`
+            ALTER TABLE urls
+            DROP CONSTRAINT IF EXISTS urls_original_url_key
+        `);
+
+        const userOriginalUrlConstraint = await client.query(`
+            SELECT EXISTS (
+                SELECT 1
+                FROM pg_constraint
+                WHERE conrelid = 'urls'::regclass
+                  AND contype = 'u'
+                  AND pg_get_constraintdef(oid) = 'UNIQUE (user_id, original_url)'
+            ) AS exists
+        `);
+
+        if (!userOriginalUrlConstraint.rows[0].exists) {
+            await client.query(`
+                ALTER TABLE urls
+                ADD CONSTRAINT urls_user_id_original_url_key UNIQUE (user_id, original_url)
+            `);
+        }
 
         // 4. Add foreign key constraint fk_urls_user_id
         const fkCheck = await client.query(`

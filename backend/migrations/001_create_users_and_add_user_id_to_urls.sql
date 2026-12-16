@@ -18,6 +18,25 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE urls
 ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
+-- A URL may be shortened once per user while retaining existing anonymous rows.
+ALTER TABLE urls
+DROP CONSTRAINT IF EXISTS urls_original_url_key;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'urls'::regclass
+          AND contype = 'u'
+          AND pg_get_constraintdef(oid) = 'UNIQUE (user_id, original_url)'
+    ) THEN
+        ALTER TABLE urls
+        ADD CONSTRAINT urls_user_id_original_url_key
+        UNIQUE (user_id, original_url);
+    END IF;
+END $$;
+
 -- 3. Add foreign key constraint linking urls.user_id to users.id
 DO $$
 BEGIN

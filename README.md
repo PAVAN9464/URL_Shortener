@@ -126,7 +126,8 @@ You can run both backend and frontend using the root `package.json` scripts:
 CREATE TABLE IF NOT EXISTS urls (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     original_url TEXT NOT NULL,
-    CONSTRAINT urls_original_url_key UNIQUE (original_url),
+    user_id BIGINT,
+    CONSTRAINT urls_user_id_original_url_key UNIQUE (user_id, original_url),
     short_code VARCHAR(12) NOT NULL UNIQUE,
     short_url TEXT NOT NULL,
     clicks INTEGER NOT NULL DEFAULT 0,
@@ -134,7 +135,7 @@ CREATE TABLE IF NOT EXISTS urls (
 );
 ```
 
-For an existing database, startup checks for duplicate `original_url` values before adding the unique constraint. If duplicates are found, startup stops with an error instead of deleting records or breaking existing short links; resolve the duplicate groups before restarting.
+For an existing database, startup replaces the previous global `original_url` uniqueness constraint with per-user uniqueness. Existing short codes and anonymous URLs are retained.
 
 Column meanings:
 
@@ -142,6 +143,7 @@ Column meanings:
 |---|---|
 | `id` | Database-generated primary key |
 | `original_url` | Validated destination URL |
+| `user_id` | Owner account; `NULL` is retained for existing anonymous records |
 | `short_code` | Unique code used in the short URL |
 | `short_url` | Complete shortened URL returned to the user |
 | `clicks` | Number of requests that reached the short-code redirect handler; starts at `0` |
@@ -155,8 +157,17 @@ Column meanings:
 |---|---|---|
 | `GET` | `/health` | Returns the text `Very good health` |
 | `GET` | `/:shortCode` | Increments click count and redirects to the original destination URL |
-| `POST` | `/api/urls` | Creates a short URL or returns the existing short URL for the same destination |
-| `GET` | `/api/urls/:shortCode` | Returns analytics JSON for a given short code |
+| `POST` | `/api/urls` | **Authenticated.** Creates a short URL for the signed-in user or reuses that user's existing short URL |
+| `GET` | `/api/urls/my-urls` | **Authenticated.** Lists only the signed-in user's URLs |
+| `GET` | `/api/urls/:shortCode` | **Authenticated.** Returns analytics only when the URL belongs to the signed-in user |
+| `PUT` | `/api/urls/:id` | **Authenticated.** Updates a URL only when it belongs to the signed-in user |
+| `DELETE` | `/api/urls/:id` | **Authenticated.** Deletes a URL only when it belongs to the signed-in user |
+| `POST` | `/api/auth/register` | Public. Registers an account |
+| `POST` | `/api/auth/login` | Public. Logs in and sets an HttpOnly JWT cookie |
+| `POST` | `/api/auth/logout` | Public. Clears the authentication cookie |
+| `GET` | `/api/auth/me` | **Authenticated.** Returns the signed-in user's profile |
+
+Authentication accepts the HttpOnly `token` cookie set by login or an `Authorization: Bearer <token>` header. The API derives URL ownership from the verified token; URLs owned by another user are returned as not found. Short-link redirection and `/health` remain public.
 
 ### JSON API Examples
 
@@ -165,6 +176,7 @@ Column meanings:
 ```http
 POST /api/urls
 Content-Type: application/json
+Authorization: Bearer <token>
 ```
 
 Request body:
@@ -192,6 +204,7 @@ Successful response: **201 Created** for a new URL, or **200 OK** when the URL a
 
 ```http
 GET /api/urls/:shortCode
+Authorization: Bearer <token>
 ```
 
 Example:
