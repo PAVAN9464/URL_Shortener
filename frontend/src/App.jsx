@@ -1,15 +1,43 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import api from './services/api';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
 import './App.css';
 
-function App() {
+function AuthLoading() {
+  return (
+    <div className="container">
+      <main className="card auth-card" role="status">Checking your session...</main>
+    </div>
+  );
+}
+
+function ProtectedRoute({ children }) {
+  const { user, initializing } = useAuth();
+  if (initializing) return <AuthLoading />;
+  return user ? children : <Navigate to="/login" replace />;
+}
+
+function GuestRoute({ children }) {
+  const { user, initializing } = useAuth();
+  if (initializing) return <AuthLoading />;
+  return user ? <Navigate to="/" replace /> : children;
+}
+
+function HomePage() {
+  const { user, logout, authError } = useAuth();
+  const navigate = useNavigate();
   const [longUrl, setLongUrl] = useState('');
   const [shortUrl, setShortUrl] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
     setError('');
     setShortUrl('');
     setCopied(false);
@@ -20,59 +48,70 @@ function App() {
     }
 
     setLoading(true);
-
     try {
-      const response = await fetch('/api/urls', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ longUrl }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to shorten URL');
-      }
-
-      setShortUrl(data.shortUrl);
-    } catch (err) {
-      setError(err.message || 'Something went wrong. Please try again.');
+      const result = await api.post('/api/urls', { longUrl });
+      setShortUrl(result.shortUrl);
+    } catch (requestError) {
+      setError(requestError.message || 'Failed to shorten URL.');
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleCopy = async () => {
+  async function handleLogout() {
+    setError('');
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to log out. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  async function handleCopy() {
     if (!shortUrl) return;
     try {
       await navigator.clipboard.writeText(shortUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback if clipboard API is restricted
-      setCopied(false);
+      setError('Unable to copy the link. Copy it directly from the link above.');
     }
-  };
+  }
 
   return (
     <div className="container">
       <main className="card">
-        <h1 className="title">URL Shortener</h1>
-        <p className="subtitle">Paste your long link below to get a clean, short URL</p>
+        <header className="home-header">
+          <div>
+            <h1 className="title">URL Shortener</h1>
+            <p className="subtitle">Paste your long link below to get a clean, short URL</p>
+          </div>
+          <div className="user-actions">
+            <span className="user-name">{user.name}</span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="logout-button"
+            >
+              {loggingOut ? 'Signing out...' : 'Log out'}
+            </button>
+          </div>
+        </header>
 
         <form onSubmit={handleSubmit} className="form">
-          <label htmlFor="longUrl" className="label">
-            Enter long URL
-          </label>
+          <label htmlFor="longUrl" className="label">Enter long URL</label>
           <div className="input-group">
             <input
               type="url"
               id="longUrl"
               name="longUrl"
               value={longUrl}
-              onChange={(e) => setLongUrl(e.target.value)}
+              onChange={(event) => setLongUrl(event.target.value)}
               placeholder="https://example.com"
               required
               className="url-input"
@@ -83,18 +122,15 @@ function App() {
           </div>
         </form>
 
-        {error && <div className="error-banner">{error}</div>}
+        {(error || authError) && (
+          <div className="error-banner" role="alert">{error || authError}</div>
+        )}
 
         {shortUrl && (
           <div className="result-container">
             <p className="result-text">
               Your short URL:{' '}
-              <a
-                href={shortUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="short-link"
-              >
+              <a href={shortUrl} target="_blank" rel="noopener noreferrer" className="short-link">
                 {shortUrl}
               </a>
             </p>
@@ -105,6 +141,26 @@ function App() {
         )}
       </main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={<GuestRoute><LoginPage /></GuestRoute>}
+      />
+      <Route
+        path="/register"
+        element={<GuestRoute><RegisterPage /></GuestRoute>}
+      />
+      <Route
+        path="/"
+        element={<ProtectedRoute><HomePage /></ProtectedRoute>}
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
