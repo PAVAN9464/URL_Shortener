@@ -30,7 +30,7 @@ function LoginPage() {
     setLoading(true);
     try {
       await login({ email: normalizedEmail, password });
-      navigate('/', { replace: true });
+      navigate(location.state?.from?.pathname || '/', { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'Unable to log in. Please try again.');
     } finally {

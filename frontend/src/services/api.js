@@ -30,6 +30,9 @@ const api = {
   post(path, body) {
     return request(path, { method: 'POST', body });
   },
+  delete(path) {
+    return request(path, { method: 'DELETE' });
+  },
 };
 
 export default api;

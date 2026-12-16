@@ -17,6 +17,7 @@ A URL-shortening application built with Node.js, Express, PostgreSQL, and a Reac
 - **Secure Code Generation:** Generates eight-character, URL-safe codes from cryptographically random bytes using Base64URL encoding. The code is a random identifier and does not encode the original URL.
 - **URL Validation:** Accepts only valid `http://` and `https://` URLs.
 - **React Frontend:** Modern, responsive UI with one-click link copying, loading indicators, and error feedback.
+- **Personal URL Dashboard:** Authenticated users can view, copy, and delete their own shortened URLs.
 - **JSON API:** Full REST API endpoints to create short URLs and retrieve analytics.
 - **Click Tracking & Redirects:** Redirects short URLs to original destinations and automatically increments click counts.
 - **Health Check Endpoint:** Plain-text `/health` endpoint for monitoring.
@@ -33,10 +34,14 @@ url_shortener/
 │   ├── package.json
 │   ├── vite.config.js        # Configured with proxy for /api -> localhost:8080
 │   └── src/
-│       ├── main.jsx          # React DOM entry point
-│       ├── App.jsx           # URL Shortener form and result card component
-│       ├── App.css           # Component styles (centered layout, responsive)
-│       └── index.css         # Global base styling
+│       ├── components/       # Route guards
+│       ├── context/          # Shared authentication state
+│       ├── pages/            # Login, registration, and URL dashboard pages
+│       ├── services/         # Cookie-enabled API client
+│       ├── App.jsx           # React Router routes
+│       ├── App.css           # Component styles (responsive)
+│       ├── index.css         # Global base styling
+│       └── main.jsx          # React DOM entry point
 └── backend/                  # Express REST API & redirection service
     ├── .env                  # Local configuration; do not commit
     ├── .gitignore

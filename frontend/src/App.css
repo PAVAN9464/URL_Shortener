@@ -226,6 +226,148 @@
   cursor: not-allowed;
 }
 
+.dashboard-card {
+  max-width: 900px;
+}
+
+.dashboard-container {
+  align-items: flex-start;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+
+.dashboard-urls {
+  margin-top: 2rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.section-heading h2 {
+  color: #0f172a;
+  font-size: 1.15rem;
+}
+
+.section-heading span {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.refresh-button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.refresh-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.dashboard-state {
+  padding: 1.25rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #64748b;
+  text-align: center;
+}
+
+.url-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.url-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.url-details {
+  display: grid;
+  min-width: 0;
+  gap: 0.45rem;
+}
+
+.url-original,
+.url-short-link {
+  overflow-wrap: anywhere;
+}
+
+.url-original {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.url-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.url-metadata code {
+  color: #334155;
+}
+
+.url-short-link {
+  color: #15803d;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.url-item-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+.delete-button {
+  padding: 0.4rem 0.85rem;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-button:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.delete-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 @media (max-width: 600px) {
   .home-header {
     flex-direction: column;
@@ -239,6 +381,15 @@
     flex-direction: column;
   }
   .submit-button {
+    width: 100%;
+  }
+
+  .url-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .url-item-actions {
     width: 100%;
   }
 }
